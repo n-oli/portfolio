@@ -1,0 +1,43 @@
+---
+// Import Layout wrapper component and the Fourier portrait interactive component
+import Layout from "../layouts/Layout.astro";
+import FourierPortrait from "../components/FourierPortrait.astro";
+---
+
+<Layout title="About | Portfolio">
+  <main class="max-w-4xl mx-auto p-6 pt-24 min-h-screen">
+    
+    <!-- Top Navigation -->
+    <nav class="mb-8 flex gap-6 text-blue-400 font-mono text-sm">
+      <a href="/" class="hover:text-blue-300 transition-colors">&larr; home</a>
+      <a href="/projects" class="hover:text-blue-300 transition-colors">/projects</a>
+      <a href="/experience" class="hover:text-blue-300 transition-colors">/experience</a>
+      <a href="/blog" class="hover:text-blue-300 transition-colors">/blog</a>
+    </nav>
+    
+    <!-- About Section Content -->
+    <h1 class="text-4xl font-bold mb-6 font-sans">About Me</h1>
+    <!-- prose classes come from Tailwind Typography plugin to automatically style text content beautifully -->
+    <div class="prose prose-invert prose-slate mb-12">
+      <p class="text-slate-300 text-lg">
+        I am a software engineer focused on high-performance systems,
+        mathematical animations, and research in machine learning.
+      </p>
+    </div>
+
+    <!-- Mathematical Aesthetics Section (Canvas integration) -->
+    <div class="mb-12">
+      <h2 class="text-2xl font-bold mb-4 font-sans tracking-tight">
+        Mathematical Aesthetics
+      </h2>
+      <p class="text-slate-400 mb-6">
+        The animation below is drawn entirely using epicycles. This is a
+        visualization of the Discrete Fourier Transform (DFT) applied to a
+        simple geometric path.
+      </p>
+      
+      <!-- Render the p5.js Fourier Component -->
+      <FourierPortrait />
+    </div>
+  </main>
+</Layout>

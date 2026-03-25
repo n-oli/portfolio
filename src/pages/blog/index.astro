@@ -1,0 +1,65 @@
+---
+// Import getCollection to load all blog posts from src/content/blog/
+import { getCollection } from "astro:content";
+import Layout from "../../layouts/Layout.astro";
+
+// Fetch the posts
+const posts = await getCollection("blog");
+
+// Sort the posts by date, from newest to oldest
+posts.sort((a, b) => {
+  const dateA = a.data.publishDate || new Date();
+  const dateB = b.data.publishDate || new Date();
+  return dateB.valueOf() - dateA.valueOf();
+});
+---
+
+<Layout title="Blog | Portfolio">
+  <main class="max-w-4xl mx-auto p-6 pt-24 min-h-screen">
+    
+    <!-- Top Navigation Links -->
+    <nav class="mb-8 flex gap-6 text-blue-400 font-mono text-sm">
+      <a href="/" class="hover:text-blue-300 transition-colors">&larr; home</a>
+      <a href="/about" class="hover:text-blue-300 transition-colors">/about</a>
+      <a href="/projects" class="hover:text-blue-300 transition-colors">/projects</a>
+      <a href="/experience" class="hover:text-blue-300 transition-colors">/experience</a>
+    </nav>
+    
+    <h1 class="text-4xl font-bold mb-10 font-sans tracking-tight">Blog</h1>
+
+    <!-- Grid Layout for Blog Post Cards -->
+    <div class="grid gap-8 mt-12">
+      {
+        posts.map((post) => (
+          // Use 'group' class to style child elements when hovering over this article card
+          <article class="bg-slate-800/50 p-6 rounded-lg border border-slate-700 hover:border-blue-500/50 transition-colors">
+            
+            <!-- Link wrapped around the entire card content. Notice the dynamic URL pointing to /blog/post.id -->
+            <a href={`/blog/${post.id}`} class="block group">
+              <!-- group-hover applies a color change here when the parent link is hovered -->
+              <h2 class="text-2xl font-bold text-slate-100 mb-2 group-hover:text-blue-400 transition-colors">
+                {post.data.title}
+              </h2>
+              <p class="text-slate-400 mb-4">{post.data.description}</p>
+              
+              <div class="flex items-center justify-between">
+                <!-- If there's a date, output it in YYYY-MM-DD format -->
+                {post.data.publishDate && (
+                  <span class="text-sm text-slate-500 font-mono">
+                    {post.data.publishDate.toISOString().split("T")[0]}
+                  </span>
+                )}
+                
+                <!-- Small call to action arrow that moves right on hover via translate-x-1 -->
+                <span class="text-blue-400 text-sm group-hover:translate-x-1 transition-transform inline-block">
+                  Read more &rarr;
+                </span>
+              </div>
+            </a>
+            
+          </article>
+        ))
+      }
+    </div>
+  </main>
+</Layout>

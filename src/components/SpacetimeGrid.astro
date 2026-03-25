@@ -1,0 +1,229 @@
+---
+// SpacetimeGrid.astro
+// Renders a pseudo-3D spacetime grid that reacts to the mouse and UI elements.
+---
+
+<div
+  id="spacetime-grid-container"
+  class="fixed inset-0 z-[-1] opacity-40 pointer-events-none mix-blend-screen"
+>
+</div>
+
+<script>
+  import p5 from "p5";
+
+  const sketch = (p: p5) => {
+    const resolution = 30; // Spacing between grid lines
+    let cols: number;
+    let rows: number;
+    
+    // Grid points: stores base coordinates and current coordinates
+    let points: { baseX: number, baseY: number, x: number, y: number }[][] = [];
+    
+    // Interaction states
+    let collapsing = false;
+    let collapseTarget = { x: 0, y: 0 };
+    let collapseProgress = 0;
+
+    // Helper to get all masses from DOM
+    function getMasses() {
+      const masses: { x: number, y: number, mass: number, id: string, el: HTMLElement }[] = [];
+      const elements = document.querySelectorAll('a, button, .spacetime-mass');
+      
+      elements.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        // Skip hidden elements
+        if (rect.width === 0 || rect.height === 0) return;
+        
+        const isBlackHole = el.id === 'black-hole';
+        
+        masses.push({
+          x: rect.left + rect.width / 2,
+          y: rect.top + rect.height / 2,
+          mass: isBlackHole ? 15000 : 2000, // Black hole has massive gravity
+          id: el.id,
+          el: el as HTMLElement
+        });
+      });
+      return masses;
+    }
+
+    p.setup = () => {
+      const canvas = p.createCanvas(window.innerWidth, window.innerHeight);
+      canvas.parent("spacetime-grid-container");
+      
+      initGrid();
+    };
+
+    function initGrid() {
+      cols = p.ceil(p.width / resolution) + 2;
+      rows = p.ceil(p.height / resolution) + 2;
+      points = [];
+      
+      // We start slightly off-screen so the edges don't show the grid stopping
+      for (let i = -1; i < cols; i++) {
+        let col = [];
+        for (let j = -1; j < rows; j++) {
+          let bx = i * resolution;
+          let by = j * resolution;
+          col.push({ baseX: bx, baseY: by, x: bx, y: by });
+        }
+        points.push(col);
+      }
+    }
+
+    p.draw = () => {
+      p.background(15, 23, 42); // Match slate-900
+
+      const masses = getMasses();
+      
+      // Dynamic mass (mouse)
+      const mouseMass = 1500;
+      
+      // Find the black hole for collapse logic
+      const blackHole = masses.find(m => m.id === 'black-hole');
+      
+      // Check for collapse trigger
+      if (!collapsing && blackHole) {
+        let d = p.dist(p.mouseX, p.mouseY, blackHole.x, blackHole.y);
+        // If mouse is very close to black hole, trigger collapse
+        if (d < 30) {
+          collapsing = true;
+          collapseTarget = { x: blackHole.x, y: blackHole.y };
+          // After 1 second of collapse animation, navigate to home
+          setTimeout(() => {
+            window.location.href = '/';
+          }, 1000);
+        }
+      }
+
+      // Check for link snap trigger (optional feature mentioned)
+      // Here we just make the gravity extremely strong if very close, 
+      // but let the browser handle clicks normally since pointer-events are none.
+      // But user wanted: "collapses to them and opens them".
+      if (!collapsing) {
+        for (let m of masses) {
+          if (m.id === 'black-hole') continue;
+          let d = p.dist(p.mouseX, p.mouseY, m.x, m.y);
+          if (d < 20) { // Event horizon for normal links
+             collapsing = true;
+             collapseTarget = { x: m.x, y: m.y };
+             setTimeout(() => {
+               m.el.click(); // Trigger the link click
+             }, 500);
+             break;
+          }
+        }
+      }
+
+      // If collapsing, progress the animation
+      if (collapsing) {
+        collapseProgress += 0.05;
+        if (collapseProgress > 1) collapseProgress = 1;
+      }
+
+      // Calculate new positions for all points
+      for (let i = 0; i < points.length; i++) {
+        for (let j = 0; j < points[i].length; j++) {
+          let pt = points[i][j];
+          let dxTotal = 0;
+          let dyTotal = 0;
+          
+          if (collapsing) {
+            // Sucked into the target
+            let dx = collapseTarget.x - pt.baseX;
+            let dy = collapseTarget.y - pt.baseY;
+            // Easing the suck
+            pt.x = p.lerp(pt.baseX + dxTotal, collapseTarget.x, collapseProgress);
+            pt.y = p.lerp(pt.baseY + dyTotal, collapseTarget.y, collapseProgress);
+            continue; // Skip normal gravity math during collapse
+          }
+          
+          // Apply gravity from static masses
+          for (let m of masses) {
+            let dx = m.x - pt.baseX;
+            let dy = m.y - pt.baseY;
+            let distSq = dx * dx + dy * dy;
+            let dist = p.sqrt(distSq);
+            
+            if (dist > 0) {
+              // Gaussian bump for perfectly smooth, wide gravity wells
+              let radius = m.id === 'black-hole' ? 300 : 200;
+              let maxPull = m.id === 'black-hole' ? 60 : 30; // Max pixels the grid can be pulled
+              
+              let force = maxPull * p.exp(-distSq / (radius * radius));
+              dxTotal += (dx / dist) * force;
+              dyTotal += (dy / dist) * force;
+            }
+          }
+
+          // Apply gravity from mouse
+          if (p.mouseX > 0 && p.mouseY > 0 && p.mouseX < p.width && p.mouseY < p.height) {
+            let dx = p.mouseX - pt.baseX;
+            let dy = p.mouseY - pt.baseY;
+            let distSq = dx * dx + dy * dy;
+            let dist = p.sqrt(distSq);
+            
+            if (dist > 0) {
+              let radius = 180;
+              let maxPull = 25;
+              let force = maxPull * p.exp(-distSq / (radius * radius));
+              dxTotal += (dx / dist) * force;
+              dyTotal += (dy / dist) * force;
+            }
+          }
+
+          // Apply max displacement to avoid grid breaking
+          let maxDisp = resolution * 0.6;
+          let dispDist = p.sqrt(dxTotal * dxTotal + dyTotal * dyTotal);
+          if (dispDist > maxDisp) {
+            dxTotal = (dxTotal / dispDist) * maxDisp;
+            dyTotal = (dyTotal / dispDist) * maxDisp;
+          }
+          
+          // Smoothly move towards target displacement
+          pt.x = p.lerp(pt.x, pt.baseX + dxTotal, 0.2);
+          pt.y = p.lerp(pt.y, pt.baseY + dyTotal, 0.2);
+        }
+      }
+
+      // Draw the grid lines
+      p.stroke(59, 130, 246, 100); // blue-500 with transparency
+      p.strokeWeight(1);
+      
+      for (let i = 0; i < points.length; i++) {
+        for (let j = 0; j < points[i].length; j++) {
+          let pt = points[i][j];
+          
+          // Draw vertical line to bottom neighbor
+          if (j < points[i].length - 1) {
+            let nextPt = points[i][j+1];
+            p.line(pt.x, pt.y, nextPt.x, nextPt.y);
+          }
+          
+          // Draw horizontal line to right neighbor
+          if (i < points.length - 1) {
+            let rightPt = points[i+1][j];
+            p.line(pt.x, pt.y, rightPt.x, rightPt.y);
+          }
+        }
+      }
+      
+      // If collapsing, draw the black hole / event horizon consuming the screen
+      if (collapsing) {
+         p.noStroke();
+         p.fill(0);
+         // Expand a black circle from the target
+         let r = p.lerp(0, p.width * 2, collapseProgress * collapseProgress);
+         p.circle(collapseTarget.x, collapseTarget.y, r);
+      }
+    };
+
+    p.windowResized = () => {
+      p.resizeCanvas(window.innerWidth, window.innerHeight);
+      initGrid();
+    };
+  };
+
+  new p5(sketch);
+</script>

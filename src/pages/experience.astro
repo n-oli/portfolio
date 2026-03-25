@@ -1,0 +1,85 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="Experience | Portfolio">
+  <main class="max-w-4xl mx-auto p-6 pt-24 min-h-screen">
+    
+    <!-- Top Navigation Links -->
+    <nav class="mb-8 flex gap-6 text-blue-400 font-mono text-sm">
+      <a href="/" class="hover:text-blue-300 transition-colors">&larr; home</a>
+      <a href="/about" class="hover:text-blue-300 transition-colors">/about</a>
+      <a href="/projects" class="hover:text-blue-300 transition-colors">/projects</a>
+      <a href="/blog" class="hover:text-blue-300 transition-colors">/blog</a>
+    </nav>
+    
+    <h1 class="text-4xl font-bold mb-10 font-sans tracking-tight">Experience</h1>
+
+    <!-- Experience Timeline Wrapper -->
+    <!-- space-y-12 adds consistent vertical spacing between each job section -->
+    <div class="space-y-12">
+      
+      <!-- Timeline Item 1 -->
+      <!-- The border-l creates the timeline connecting line on the left -->
+      <section class="border-l border-slate-700 pl-6 relative">
+        <!-- Timeline Marker (Circle on the line) -->
+        <div class="absolute w-3 h-3 bg-blue-500 rounded-full -left-[6.5px] top-2"></div>
+        
+        <!-- Job Title -->
+        <h2 class="text-2xl font-bold text-slate-100">Research Assistant Intern</h2>
+        
+        <!-- Job Location and Date Range (Styled with monospace font) -->
+        <h3 class="text-lg text-blue-400 mb-2 font-mono">
+          UC Irvine (Remote) &bull; Summer 2024
+        </h3>
+        
+        <!-- Responsibilities List -->
+        <ul class="list-disc list-inside text-slate-300 space-y-2 mt-4 marker:text-slate-600">
+          <li>
+            Collaborated with Ph.D. students on machine learning applications in
+            systems research.
+          </li>
+          <li>
+            Developed and trained neural network models using TensorFlow,
+            optimizing hyperparameters to improve prediction accuracy by 10%.
+          </li>
+          <li>
+            Authored comprehensive documentation and presented findings in weekly
+            lab meetings.
+          </li>
+        </ul>
+      </section>
+
+      <!-- Timeline Item 2 -->
+      <section class="border-l border-slate-700 pl-6 relative">
+        <!-- Timeline Marker (Gray circle for older roles) -->
+        <div class="absolute w-3 h-3 bg-slate-500 rounded-full -left-[6.5px] top-2"></div>
+        
+        <h2 class="text-2xl font-bold text-slate-100">
+          Teaching Assistant - CS 216
+        </h2>
+        
+        <h3 class="text-lg text-slate-400 mb-2 font-mono">
+          University &bull; Fall 2023 - Spring 2024
+        </h3>
+        
+        <ul class="list-disc list-inside text-slate-300 space-y-2 mt-4 marker:text-slate-600">
+          <li>
+            Led weekly discussion sections for 40+ undergraduate students covering
+            data structures and algorithms.
+          </li>
+          <li>
+            Designed and graded programming assignments and examinations,
+            providing detailed technical feedback.
+          </li>
+          <li>
+            Held office hours to assist students in debugging C/C++ code and
+            understanding complex mathematical concepts related to algorithmic
+            efficiency.
+          </li>
+        </ul>
+      </section>
+      
+    </div>
+  </main>
+</Layout>

@@ -1,0 +1,169 @@
+---
+// GameOfLife.astro
+// This component renders a full-screen, low-opacity Conway's Game of Life simulation
+// running in the background. We use a single div to anchor the p5.js canvas.
+---
+
+<!-- 
+  The container div for the canvas:
+  fixed inset-0: Covers the entire screen.
+  z-[-1]: Puts it behind all other content.
+  opacity-20: Makes it very subtle.
+  pointer-events-auto: Allows mouse interactions (like clicking/dragging to spawn cells).
+  mix-blend-screen: Blends the drawing with the dark background nicely.
+-->
+<div
+  id="game-of-life-container"
+  class="fixed inset-0 z-[-1] opacity-20 pointer-events-auto mix-blend-screen"
+>
+</div>
+
+<script>
+  // We import p5.js, which is a library that makes drawing to the HTML canvas very easy.
+  import p5 from "p5";
+
+  // p5 expects a sketch function which it passes an instance object (p) to.
+  const sketch = (p: p5) => {
+    let grid: number[][];
+    let cols: number;
+    let rows: number;
+    
+    // The size of each cell in pixels
+    const resolution = 20;
+
+    // Helper function to create an empty 2D array
+    function make2DArray(cols: number, rows: number): number[][] {
+      let arr = new Array(cols);
+      for (let i = 0; i < arr.length; i++) {
+        arr[i] = new Array(rows);
+      }
+      return arr;
+    }
+
+    // p.setup() runs exactly once at the beginning
+    p.setup = () => {
+      // Create a canvas that fills the window
+      const canvas = p.createCanvas(window.innerWidth, window.innerHeight);
+      // Attach the canvas to the div we created in the HTML above
+      canvas.parent("game-of-life-container");
+      
+      // Calculate how many columns and rows fit on the screen
+      cols = p.floor(p.width / resolution);
+      rows = p.floor(p.height / resolution);
+
+      // Initialize the grid with random 0s (dead) and 1s (alive)
+      grid = make2DArray(cols, rows);
+      for (let i = 0; i < cols; i++) {
+        for (let j = 0; j < rows; j++) {
+          grid[i][j] = p.floor(p.random(2));
+        }
+      }
+
+      // Slow down frame rate to 10fps for a subtle, breathing background effect
+      // Default is 60fps which is too frantic.
+      p.frameRate(10);
+    };
+
+    // p.draw() runs repeatedly (10 times a second as set above)
+    p.draw = () => {
+      // Clear the background on every frame. (RGB 15, 23, 42 matches Tailwind's slate-900)
+      p.background(15, 23, 42);
+
+      // Render the current grid
+      for (let i = 0; i < cols; i++) {
+        for (let j = 0; j < rows; j++) {
+          let x = i * resolution;
+          let y = j * resolution;
+          // If the cell is alive (1)
+          if (grid[i][j] == 1) {
+            // Draw a blueish rectangle
+            p.fill(59, 130, 246, 150); // blue-500 with some transparency
+            p.stroke(30, 41, 59); // subtle stroke border
+            p.rect(x, y, resolution - 1, resolution - 1);
+          }
+        }
+      }
+
+      // Create a new grid for the NEXT generation
+      let next = make2DArray(cols, rows);
+
+      // Compute next generation based on Game of Life rules
+      for (let i = 0; i < cols; i++) {
+        for (let j = 0; j < rows; j++) {
+          let state = grid[i][j];
+          
+          // Count live neighbors
+          let neighbors = countNeighbors(grid, i, j);
+
+          // Rules of Life:
+          if (state == 0 && neighbors == 3) {
+            // Rule 1: Dead cell with exactly 3 neighbors becomes alive (reproduction)
+            next[i][j] = 1;
+          } else if (state == 1 && (neighbors < 2 || neighbors > 3)) {
+            // Rule 2 & 3: Alive cell with < 2 (underpopulation) or > 3 (overpopulation) neighbors dies
+            next[i][j] = 0;
+          } else {
+            // Rule 4: Otherwise, the cell stays exactly the same
+            next[i][j] = state;
+          }
+        }
+      }
+
+      // Swap the grids to move time forward
+      grid = next;
+    };
+
+    // Allow user to manually spawn cells by dragging the mouse
+    p.mouseDragged = () => {
+      let col = p.floor(p.mouseX / resolution);
+      let row = p.floor(p.mouseY / resolution);
+      if (col >= 0 && col < cols && row >= 0 && row < rows) {
+        grid[col][row] = 1;
+      }
+    };
+
+    // Allow user to manually spawn cells by clicking
+    p.mousePressed = () => {
+      let col = p.floor(p.mouseX / resolution);
+      let row = p.floor(p.mouseY / resolution);
+      if (col >= 0 && col < cols && row >= 0 && row < rows) {
+        grid[col][row] = 1;
+      }
+    };
+
+    // Helper function to count the neighbors surrounding a specific cell
+    function countNeighbors(grid: number[][], x: number, y: number) {
+      let sum = 0;
+      // Loop from -1 to 1 in both directions to hit all 8 adjacent cells
+      for (let i = -1; i < 2; i++) {
+        for (let j = -1; j < 2; j++) {
+          // The modulo (%) operator ensures that if we check off the right edge,
+          // it wraps around and checks the left edge. This makes the grid a "torus".
+          let col = (x + i + cols) % cols;
+          let row = (y + j + rows) % rows;
+          sum += grid[col][row];
+        }
+      }
+      // Subtract the cell itself (since we included it in the 3x3 grid sum)
+      sum -= grid[x][y];
+      return sum;
+    }
+
+    // Automatically resize the canvas if the user resizes their browser window
+    p.windowResized = () => {
+      p.resizeCanvas(window.innerWidth, window.innerHeight);
+      cols = p.floor(p.width / resolution);
+      rows = p.floor(p.height / resolution);
+      grid = make2DArray(cols, rows);
+      // Re-seed randomly
+      for (let i = 0; i < cols; i++) {
+        for (let j = 0; j < rows; j++) {
+          grid[i][j] = p.floor(p.random(2));
+        }
+      }
+    };
+  };
+
+  // Start the sketch
+  new p5(sketch);
+</script>

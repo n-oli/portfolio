@@ -1,0 +1,64 @@
+---
+// Layout.astro is the main wrapper for our website.
+// Everything inside the <slot /> tag will be replaced by the content of individual pages.
+import "../styles/global.css";
+import GameOfLife from "../components/GameOfLife.astro";
+import SpacetimeGrid from "../components/SpacetimeGrid.astro";
+import TopNav from "../components/TopNav.astro";
+
+// Define the properties this layout accepts (e.g., the page title)
+interface Props {
+  title: string;
+}
+
+// Extract the title property from Astro.props
+const { title } = Astro.props;
+
+// Check if we are on the spacetime page
+const isSpacetime = Astro.url.pathname.startsWith('/spacetime');
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="description"
+      content="Portfolio of Software Engineer & Researcher"
+    />
+    <meta name="viewport" content="width=device-width" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    
+    <!-- Preconnect to Google Fonts for performance -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Import 'Fira Code' for monospace text and 'Inter' for standard text -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300..700&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap"
+      rel="stylesheet"
+    />
+    
+    <meta name="generator" content={Astro.generator} />
+    
+    <!-- Set the dynamic page title -->
+    <title>{title}</title>
+  </head>
+  <!-- 
+    Tailwind classes applied to the body:
+    bg-[#0f172a]: Dark slate background color.
+    text-[#f8fafc]: Light slate text color for contrast.
+    font-sans: Uses the default sans-serif font (Inter).
+    antialiased: Smooths out font rendering.
+    selection:bg-blue-500/30: Styles the text highlight color.
+  -->
+  <body
+    class="bg-[#0f172a] text-[#f8fafc] font-sans antialiased selection:bg-blue-500/30"
+  >
+    <!-- Background mathematical animation component -->
+    {isSpacetime ? <SpacetimeGrid /> : <GameOfLife />}
+    
+    {!isSpacetime && <TopNav />}
+    <!-- This is where the specific page content (like index.astro) gets injected -->
+    <slot />
+  </body>
+</html>
