@@ -1,80 +1,158 @@
 ---
-// render allows us to convert the raw markdown Content into HTML
+// One blog post. Astro builds one of these pages for every Markdown file in src/content/blog.
 import { getCollection, render } from "astro:content";
+import "katex/dist/katex.min.css";
 import Layout from "../../layouts/Layout.astro";
+import Glyph from "../../components/Glyph.astro";
+import { formatDate, readingTime } from "../../lib/glyph";
 
-// getStaticPaths tells Astro exactly which dynamic pages to generate at build time.
-// This function is required for any route that uses brackets [like_this].astro
 export async function getStaticPaths() {
-  const posts = await getCollection("blog");
-  
-  // We return an array of objects.
-  // Each object has `params` to define the URL (e.g., /blog/first-post)
-  // And `props` to pass data directly to that generated page.
-  return posts.map((post) => ({
+  const posts = (await getCollection("blog", ({ data }) => !data.draft)).sort(
+    (a, b) => b.data.date.getTime() - a.data.date.getTime(),
+  );
+  return posts.map((post, i) => ({
     params: { id: post.id },
-    props: { post },
+    props: { post, newer: posts[i - 1], older: posts[i + 1] },
   }));
 }
 
-// Access the properties returned by getStaticPaths above
-const { post } = Astro.props;
-
-// Render the specific post's markdown into an executable HTML component
+const { post, newer, older } = Astro.props;
 const { Content } = await render(post);
 ---
 
-<Layout title={`${post.data.title} | Blog`}>
-  <main class="max-w-3xl mx-auto p-6 pt-24 min-h-screen">
-    
-    <!-- Navigation back to the blog feed -->
-    <nav class="mb-8">
-      <a
-        href="/blog"
-        class="text-blue-400 font-mono text-sm hover:text-blue-300 transition-colors"
-        >&larr; back to blog</a
-      >
-    </nav>
-
-    <!-- Post Metadata Header -->
-    <header class="mb-12 border-b border-slate-800 pb-8">
-      <h1 class="text-4xl md:text-5xl font-bold mb-4 font-sans tracking-tight">
-        {post.data.title}
-      </h1>
-      <p class="text-xl text-slate-400 mb-6">{post.data.description}</p>
-      
-      <!-- Formatting the date -->
-      {
-        post.data.publishDate && (
-          <time class="text-sm text-slate-500 font-mono block">
-            Published on {post.data.publishDate.toISOString().split("T")[0]}
-          </time>
-        )
-      }
-      
-      <!-- Rendering tags if they exist in the Markdown frontmatter -->
-      {
-        post.data.tags && post.data.tags.length > 0 && (
-          <div class="flex flex-wrap gap-2 mt-4">
-            {post.data.tags.map((tag: string) => (
-              <span class="px-3 py-1 bg-slate-900 text-blue-300 font-mono text-xs rounded-full border border-blue-900/50">
-                #{tag}
-              </span>
-            ))}
-          </div>
-        )
-      }
+<Layout title={post.data.title} description={post.data.summary} accent="coral">
+  <article class="wrap">
+    <header class="post-head">
+      <div>
+        <a class="back" href="/blog">← Writing</a>
+        <h1>{post.data.title}</h1>
+        <p class="summary">{post.data.summary}</p>
+        <p class="meta">
+          <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+          <span>·</span>
+          <span>{readingTime(post.body)}</span>
+        </p>
+      </div>
+      <div class="post-glyph">
+        <Glyph seed={post.data.title} draw />
+      </div>
     </header>
 
-    <!-- 
-      The actual Markdown Content.
-      We use the 'prose' plugin from Tailwind to automatically style all raw H1, p, pre, and ul elements. 
-      Modifiers like 'prose-headings:text-slate-100' target specific nested tags.
-    -->
-    <div
-      class="prose prose-invert prose-lg prose-slate max-w-none prose-headings:text-slate-100 prose-a:text-blue-400 hover:prose-a:text-blue-300"
-    >
+    <div class="prose">
       <Content />
     </div>
-  </main>
+
+    <nav class="more" aria-label="More posts">
+      {
+        older ? (
+          <a href={`/blog/${older.id}`}>
+            <span>← Older</span>
+            {older.data.title}
+          </a>
+        ) : (
+          <span />
+        )
+      }
+      {
+        newer && (
+          <a class="newer" href={`/blog/${newer.id}`}>
+            <span>Newer →</span>
+            {newer.data.title}
+          </a>
+        )
+      }
+    </nav>
+  </article>
 </Layout>
+
+<style>
+  .post-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 12rem);
+    gap: 2rem;
+    align-items: end;
+    padding: clamp(2.5rem, 7vw, 5rem) 0 clamp(2rem, 5vw, 3.5rem);
+    margin-bottom: clamp(2rem, 5vw, 3.5rem);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .back {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .back:hover {
+    color: var(--accent);
+  }
+
+  h1 {
+    max-width: 18ch;
+    margin: 1.25rem 0 1rem;
+    font-size: clamp(2.4rem, 7vw, 5rem);
+    line-height: 0.98;
+    letter-spacing: -0.04em;
+  }
+
+  .summary {
+    max-width: 36rem;
+    margin: 0 0 1.25rem;
+    font-size: clamp(1.1rem, 2vw, 1.3rem);
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  .meta {
+    display: flex;
+    gap: 0.6rem;
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--dim);
+  }
+
+  .more {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    max-width: 43rem;
+    margin-top: clamp(3rem, 7vw, 5rem);
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .more a {
+    font-family: var(--display);
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1.2;
+    transition: color 0.2s;
+  }
+
+  .more a:hover {
+    color: var(--accent);
+  }
+
+  .more a span {
+    display: block;
+    margin-bottom: 0.4rem;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--dim);
+  }
+
+  .more .newer {
+    text-align: right;
+  }
+
+  @media (max-width: 44rem) {
+    .post-head {
+      grid-template-columns: 1fr;
+    }
+
+    .post-glyph {
+      display: none;
+    }
+  }
+</style>

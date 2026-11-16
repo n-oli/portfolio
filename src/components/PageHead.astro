@@ -1,0 +1,64 @@
+---
+// The big title block at the top of every inner page, with that page's own curve beside it.
+import Glyph from "./Glyph.astro";
+
+interface Props {
+  number: string;
+  title: string;
+  lead: string;
+}
+
+const { number, title, lead } = Astro.props;
+---
+
+<header class="head wrap">
+  <div class="head-text">
+    <p class="eyebrow"><span>{number}</span> / {title}</p>
+    <h1>{title}</h1>
+    <p class="lead">{lead}</p>
+  </div>
+  <div class="head-glyph">
+    <Glyph seed={title} draw />
+  </div>
+</header>
+
+<style>
+  .head {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 15rem);
+    gap: 2rem;
+    align-items: end;
+    padding-top: clamp(3rem, 9vw, 6.5rem);
+    padding-bottom: clamp(2.5rem, 6vw, 4.5rem);
+  }
+
+  h1 {
+    margin: 0.75rem 0 1.25rem;
+    font-size: clamp(3rem, 11vw, 7.5rem);
+    line-height: 0.92;
+    letter-spacing: -0.045em;
+    color: var(--accent);
+  }
+
+  .lead {
+    max-width: 34rem;
+    margin: 0;
+    font-size: clamp(1.125rem, 2vw, 1.35rem);
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  .head-glyph {
+    opacity: 0.9;
+  }
+
+  @media (max-width: 44rem) {
+    .head {
+      grid-template-columns: 1fr;
+    }
+
+    .head-glyph {
+      display: none;
+    }
+  }
+</style>

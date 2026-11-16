@@ -12,13 +12,12 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@tailwindcss/vite": "^4.2.1",
     "astro": "^6.0.5",
-    "p5": "^2.2.2",
-    "tailwindcss": "^4.2.1"
+    "katex": "^0.19.1",
+    "rehype-katex": "^7.0.1",
+    "remark-math": "^6.0.0"
   },
   "devDependencies": {
-    "@types/p5": "^1.7.7",
     "prettier": "^3.8.1",
     "prettier-plugin-astro": "^0.14.1"
   }

@@ -1,43 +1,165 @@
 ---
-// Import Layout wrapper component and the Fourier portrait interactive component
+// About page. The text is written right here; edit it like any other writing.
 import Layout from "../layouts/Layout.astro";
-import FourierPortrait from "../components/FourierPortrait.astro";
+import PageHead from "../components/PageHead.astro";
+import { person, now, nowUpdated } from "../data/site";
 ---
 
-<Layout title="About | Portfolio">
-  <main class="max-w-4xl mx-auto p-6 pt-24 min-h-screen">
-    
-    <!-- Top Navigation -->
-    <nav class="mb-8 flex gap-6 text-blue-400 font-mono text-sm">
-      <a href="/" class="hover:text-blue-300 transition-colors">&larr; home</a>
-      <a href="/projects" class="hover:text-blue-300 transition-colors">/projects</a>
-      <a href="/experience" class="hover:text-blue-300 transition-colors">/experience</a>
-      <a href="/blog" class="hover:text-blue-300 transition-colors">/blog</a>
-    </nav>
-    
-    <!-- About Section Content -->
-    <h1 class="text-4xl font-bold mb-6 font-sans">About Me</h1>
-    <!-- prose classes come from Tailwind Typography plugin to automatically style text content beautifully -->
-    <div class="prose prose-invert prose-slate mb-12">
-      <p class="text-slate-300 text-lg">
-        I am a software engineer focused on high-performance systems,
-        mathematical animations, and research in machine learning.
-      </p>
-    </div>
+<Layout
+  title="About"
+  description="About Nabin Oli, a mathematics and computer science student at Southern Connecticut State University."
+  accent="violet"
+>
+  <PageHead number="05" title="About" lead="The person typing all of this." />
 
-    <!-- Mathematical Aesthetics Section (Canvas integration) -->
-    <div class="mb-12">
-      <h2 class="text-2xl font-bold mb-4 font-sans tracking-tight">
-        Mathematical Aesthetics
-      </h2>
-      <p class="text-slate-400 mb-6">
-        The animation below is drawn entirely using epicycles. This is a
-        visualization of the Discrete Fourier Transform (DFT) applied to a
-        simple geometric path.
+  <div class="wrap about">
+    <figure>
+      <img src="/nabin.jpg" alt="Portrait of Nabin Oli" width="800" height="800" />
+      <figcaption>{person.location}</figcaption>
+    </figure>
+
+    <div class="prose">
+      <p class="big">
+        I'm Nabin. I study mathematics and computer science, and I am happiest in the overlap.
       </p>
-      
-      <!-- Render the p5.js Fourier Component -->
-      <FourierPortrait />
+      <p>
+        I'm a double major at Southern Connecticut State University, where I transferred in 2026
+        after two years at Caldwell University. The classes I enjoy most are the ones that refuse
+        to stay in their lane: quantum mechanics, number theory, algorithms, and anything where a
+        physics problem quietly turns into a numerical method.
+      </p>
+      <p>
+        That habit has taken me to some different rooms. I have broken malware classifiers with
+        adversarial examples, simulated proteins folding, re-run published data science at
+        Microsoft Research to see if it held up, and planned a Moon landing in NASA's GMAT. The
+        <a href="/research">research</a> and <a href="/projects">projects</a> pages have the details.
+      </p>
+      <p>
+        I also teach whenever someone lets me. I have been a teaching assistant, a supplemental
+        instructor and a peer tutor for calculus, differential equations, physics, data structures
+        and algorithms, and in the summer of 2026 I mentored ten high school students through
+        their first research projects. Explaining something is the fastest way I know to find out
+        whether I understand it, which is also why this site has a
+        <a href="/blog">writing</a> section.
+      </p>
+      <p>
+        At Caldwell I spent my spare hours in the robotics, astronomy and maths clubs, and on the
+        student government's programming board.
+      </p>
+
+      <h2>Now</h2>
+      <ul>
+        {now.map((item) => <li>{item}</li>)}
+      </ul>
+      <p class="updated">Updated {nowUpdated}.</p>
+
+      <h2>Elsewhere</h2>
+      <p class="elsewhere">
+        <a class="button" href={`mailto:${person.email}`}>Email</a>
+        <a class="button" href={person.github}>GitHub</a>
+        <a class="button" href={person.linkedin}>LinkedIn</a>
+        <a class="button button-solid" href={person.resume}>Résumé (PDF)</a>
+      </p>
     </div>
-  </main>
+  </div>
 </Layout>
+
+<style>
+  .about {
+    display: grid;
+    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+    gap: clamp(2rem, 6vw, 5rem);
+    align-items: start;
+  }
+
+  figure {
+    position: sticky;
+    top: 6rem;
+    margin: 0;
+  }
+
+  /* The photo sits on a coloured block that is offset behind it */
+  figure::before {
+    content: "";
+    position: absolute;
+    inset: 1rem -1rem auto 1rem;
+    aspect-ratio: 1;
+    border-radius: 20px;
+    background: var(--accent);
+    opacity: 0.85;
+  }
+
+  img {
+    position: relative;
+    display: block;
+    width: 100%;
+    border-radius: 20px;
+    filter: grayscale(1) contrast(1.05);
+  }
+
+  figcaption {
+    position: relative;
+    margin-top: 1.75rem;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--dim);
+  }
+
+  .big {
+    font-family: var(--display);
+    font-size: clamp(1.6rem, 3.4vw, 2.4rem);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    color: var(--text);
+  }
+
+  .prose {
+    color: var(--muted);
+  }
+
+  .prose h2 {
+    color: var(--text);
+  }
+
+  .updated {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--dim);
+  }
+
+  .elsewhere {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .elsewhere a {
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .elsewhere a.button-solid {
+    color: var(--bg);
+  }
+
+  .elsewhere a:hover {
+    color: var(--accent);
+  }
+
+  .elsewhere a.button-solid:hover {
+    color: var(--bg);
+  }
+
+  @media (max-width: 52rem) {
+    .about {
+      grid-template-columns: 1fr;
+    }
+
+    figure {
+      position: relative;
+      top: 0;
+      max-width: 18rem;
+    }
+  }
+</style>

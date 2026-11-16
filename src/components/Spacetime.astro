@@ -1,0 +1,175 @@
+---
+// A grid that bends towards anything with mass: the cursor, two wandering bodies,
+// and any element inside the same container marked with data-mass.
+// Plain canvas, no libraries. The canvas fills its parent, which must be position: relative.
+
+interface Props {
+  drops?: boolean; // let visitors click to leave masses behind (used in the lab)
+}
+
+const { drops = false } = Astro.props;
+---
+
+<canvas class="spacetime" data-spacetime data-drops={drops ? "true" : undefined} aria-hidden="true"
+></canvas>
+
+<style>
+  .spacetime {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+</style>
+
+<script>
+  type Mass = { x: number; y: number; s: number };
+
+  const GAP = 44; // distance between grid lines
+  const STEP = 11; // distance between the points that make up one line
+  const SOFT = 120 * 120; // ε², how wide each gravity well is
+
+  function start(canvas: HTMLCanvasElement) {
+    const ctx = canvas.getContext("2d")!;
+    const host = canvas.parentElement!;
+    const allowDrops = canvas.dataset.drops === "true";
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    let width = 0;
+    let height = 0;
+    let accent = "#ffffff";
+    let line = "#333333";
+    const pointer = { x: 0, y: 0, s: 0, target: 0 };
+    const dropped: Mass[] = [];
+    const point = [0, 0];
+
+    function resize() {
+      const box = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = box.width;
+      height = box.height;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const style = getComputedStyle(canvas);
+      accent = style.getPropertyValue("--accent").trim() || accent;
+      line = style.getPropertyValue("--line").trim() || line;
+    }
+
+    // Everything that currently bends the grid
+    function masses(time: number): Mass[] {
+      const t = reduced.matches ? 0 : time;
+      const list: Mass[] = [
+        {
+          x: width * (0.5 + 0.4 * Math.sin(t * 0.00019 + 1.3)),
+          y: height * (0.5 + 0.34 * Math.sin(t * 0.00027)),
+          s: 0.5,
+        },
+        {
+          x: width * (0.5 + 0.42 * Math.sin(t * 0.00013 + 4.1)),
+          y: height * (0.5 + 0.3 * Math.sin(t * 0.00021 + 2.2)),
+          s: 0.38,
+        },
+        ...dropped,
+      ];
+
+      // Links and buttons have mass too
+      const box = canvas.getBoundingClientRect();
+      host.querySelectorAll<HTMLElement>("[data-mass]").forEach((el) => {
+        const r = el.getBoundingClientRect();
+        list.push({
+          x: r.left + r.width / 2 - box.left,
+          y: r.top + r.height / 2 - box.top,
+          s: 0.3,
+        });
+      });
+
+      if (pointer.s > 0.01) list.push({ x: pointer.x, y: pointer.y, s: pointer.s });
+      return list;
+    }
+
+    // Pull a grid point towards every mass. See the blog post "How the grid bends".
+    function warp(px: number, py: number, list: Mass[]) {
+      let x = px;
+      let y = py;
+      for (const m of list) {
+        const dx = m.x - px;
+        const dy = m.y - py;
+        const pull = (m.s * SOFT) / (dx * dx + dy * dy + SOFT);
+        x += dx * pull;
+        y += dy * pull;
+      }
+      point[0] = x;
+      point[1] = y;
+    }
+
+    function draw(time: number) {
+      const list = masses(time);
+      const grid = new Path2D();
+
+      for (let y = -GAP; y <= height + GAP; y += GAP) {
+        for (let x = -GAP; x <= width + GAP; x += STEP) {
+          warp(x, y, list);
+          if (x === -GAP) grid.moveTo(point[0], point[1]);
+          else grid.lineTo(point[0], point[1]);
+        }
+      }
+      for (let x = -GAP; x <= width + GAP; x += GAP) {
+        for (let y = -GAP; y <= height + GAP; y += STEP) {
+          warp(x, y, list);
+          if (y === -GAP) grid.moveTo(point[0], point[1]);
+          else grid.lineTo(point[0], point[1]);
+        }
+      }
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = line;
+      ctx.stroke(grid);
+
+      // Light the grid up around each mass
+      for (const m of list) {
+        const glow = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, 90 + m.s * 190);
+        glow.addColorStop(0, accent);
+        glow.addColorStop(1, accent + "00");
+        ctx.globalAlpha = Math.min(1, m.s * 1.1);
+        ctx.strokeStyle = glow;
+        ctx.stroke(grid);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    host.addEventListener("pointermove", (event) => {
+      const box = canvas.getBoundingClientRect();
+      pointer.x = event.clientX - box.left;
+      pointer.y = event.clientY - box.top;
+      pointer.target = 0.8;
+    });
+    host.addEventListener("pointerleave", () => (pointer.target = 0));
+
+    if (allowDrops) {
+      host.addEventListener("click", (event) => {
+        const box = canvas.getBoundingClientRect();
+        dropped.push({ x: event.clientX - box.left, y: event.clientY - box.top, s: 0.6 });
+        if (dropped.length > 6) dropped.shift();
+      });
+    }
+
+    let visible = true;
+    new IntersectionObserver((entries) => (visible = entries[0].isIntersecting)).observe(canvas);
+    new ResizeObserver(resize).observe(canvas);
+
+    function loop(time: number) {
+      if (visible) {
+        pointer.s += (pointer.target - pointer.s) * 0.08;
+        draw(time);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    resize();
+    requestAnimationFrame(loop);
+  }
+
+  document.querySelectorAll<HTMLCanvasElement>("[data-spacetime]").forEach(start);
+</script>

@@ -1,0 +1,199 @@
+---
+// Conway's Game of Life with a few buttons. Plain canvas, no libraries.
+// Draw on it with the mouse or a finger.
+---
+
+<div class="life" data-life>
+  <div class="toy">
+    <canvas aria-label="Conway's Game of Life. Draw on it to add cells."></canvas>
+  </div>
+  <div class="controls">
+    <button class="button" data-act="toggle">Pause</button>
+    <button class="button" data-act="step">Step</button>
+    <button class="button" data-act="random">Random</button>
+    <button class="button" data-act="gliders">Gliders</button>
+    <button class="button" data-act="clear">Clear</button>
+    <span class="count" data-count></span>
+  </div>
+</div>
+
+<style>
+  .toy {
+    height: clamp(16rem, 48vw, 26rem);
+    cursor: crosshair;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.9rem;
+  }
+
+  .controls .button {
+    padding: 0.5rem 1rem;
+    font-size: 0.78rem;
+  }
+
+  .count {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+</style>
+
+<script>
+  const PITCH = 10; // distance between cells
+  const SIZE = 8; // size of one drawn cell
+  const STEP_MS = 110; // time between generations
+
+  // A glider, as [x, y] offsets
+  const GLIDER = [[1, 0], [2, 1], [0, 2], [1, 2], [2, 2]];
+
+  function start(root: HTMLElement) {
+    const canvas = root.querySelector("canvas")!;
+    const ctx = canvas.getContext("2d")!;
+    const counter = root.querySelector<HTMLElement>("[data-count]")!;
+    const toggle = root.querySelector<HTMLButtonElement>('[data-act="toggle"]')!;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    let cols = 0;
+    let rows = 0;
+    let cells = new Uint8Array(0);
+    let next = new Uint8Array(0);
+    let generation = 0;
+    let running = !reduced.matches;
+    let accent = "#ffffff";
+
+    function randomise(density = 0.25) {
+      for (let i = 0; i < cells.length; i++) cells[i] = Math.random() < density ? 1 : 0;
+      generation = 0;
+    }
+
+    function gliders() {
+      cells.fill(0);
+      for (let n = 0; n < Math.max(4, (cols * rows) / 260); n++) {
+        const ox = Math.floor(Math.random() * cols);
+        const oy = Math.floor(Math.random() * rows);
+        for (const [dx, dy] of GLIDER) {
+          cells[((oy + dy) % rows) * cols + ((ox + dx) % cols)] = 1;
+        }
+      }
+      generation = 0;
+    }
+
+    function resize() {
+      const box = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(box.width * dpr);
+      canvas.height = Math.round(box.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      accent = getComputedStyle(canvas).getPropertyValue("--accent").trim() || accent;
+
+      cols = Math.max(1, Math.floor(box.width / PITCH));
+      rows = Math.max(1, Math.floor(box.height / PITCH));
+      cells = new Uint8Array(cols * rows);
+      next = new Uint8Array(cols * rows);
+      randomise();
+      draw();
+    }
+
+    // One generation. The edges wrap around, so the board is really a torus.
+    function step() {
+      for (let y = 0; y < rows; y++) {
+        const up = ((y + rows - 1) % rows) * cols;
+        const mid = y * cols;
+        const down = ((y + 1) % rows) * cols;
+        for (let x = 0; x < cols; x++) {
+          const l = (x + cols - 1) % cols;
+          const r = (x + 1) % cols;
+          const n =
+            cells[up + l] + cells[up + x] + cells[up + r] +
+            cells[mid + l] + cells[mid + r] +
+            cells[down + l] + cells[down + x] + cells[down + r];
+          next[mid + x] = n === 3 || (n === 2 && cells[mid + x] === 1) ? 1 : 0;
+        }
+      }
+      [cells, next] = [next, cells];
+      generation++;
+    }
+
+    function draw() {
+      const box = canvas.getBoundingClientRect();
+      ctx.clearRect(0, 0, box.width, box.height);
+      ctx.fillStyle = accent;
+      const offset = (PITCH - SIZE) / 2;
+      let alive = 0;
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          if (cells[y * cols + x]) {
+            alive++;
+            ctx.fillRect(x * PITCH + offset, y * PITCH + offset, SIZE, SIZE);
+          }
+        }
+      }
+      counter.textContent = `generation ${generation} · ${alive} alive`;
+    }
+
+    function paint(event: PointerEvent) {
+      const box = canvas.getBoundingClientRect();
+      const x = Math.floor((event.clientX - box.left) / PITCH);
+      const y = Math.floor((event.clientY - box.top) / PITCH);
+      if (x < 0 || y < 0 || x >= cols || y >= rows) return;
+      cells[y * cols + x] = 1;
+      draw();
+    }
+
+    canvas.addEventListener("pointerdown", (event) => {
+      canvas.setPointerCapture(event.pointerId);
+      paint(event);
+    });
+    canvas.addEventListener("pointermove", (event) => {
+      if (event.buttons > 0) paint(event);
+    });
+
+    root.addEventListener("click", (event) => {
+      const act = (event.target as HTMLElement).closest<HTMLElement>("[data-act]")?.dataset.act;
+      if (!act) return;
+      if (act === "toggle") running = !running;
+      if (act === "step") step();
+      if (act === "random") randomise();
+      if (act === "gliders") gliders();
+      if (act === "clear") {
+        cells.fill(0);
+        generation = 0;
+      }
+      toggle.textContent = running ? "Pause" : "Play";
+      draw();
+    });
+
+    let visible = true;
+    new IntersectionObserver((entries) => (visible = entries[0].isIntersecting)).observe(canvas);
+
+    let width = 0;
+    new ResizeObserver(() => {
+      const w = canvas.getBoundingClientRect().width;
+      if (w !== width) {
+        width = w;
+        resize();
+      }
+    }).observe(canvas);
+
+    let last = 0;
+    function loop(now: number) {
+      if (running && visible && now - last >= STEP_MS) {
+        last = now;
+        step();
+        draw();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    toggle.textContent = running ? "Pause" : "Play";
+    requestAnimationFrame(loop);
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-life]").forEach(start);
+</script>

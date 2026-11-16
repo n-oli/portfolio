@@ -1,0 +1,231 @@
+---
+// Research threads (Markdown files in src/content/research) and the publications list
+// (the `publications` array in src/data/site.ts).
+import { getCollection, render } from "astro:content";
+import Layout from "../layouts/Layout.astro";
+import PageHead from "../components/PageHead.astro";
+import { publications } from "../data/site";
+
+const entries = (await getCollection("research")).sort((a, b) => a.data.order - b.data.order);
+const threads = await Promise.all(
+  entries.map(async (entry) => ({ entry, Content: (await render(entry)).Content })),
+);
+const papers = [...publications].sort((a, b) => b.year - a.year);
+---
+
+<Layout
+  title="Research"
+  description="Research Nabin Oli has worked on: adversarial machine learning, molecular dynamics and replication studies at Microsoft Research."
+  accent="green"
+>
+  <PageHead
+    number="02"
+    title="Research"
+    lead="Questions I got to chase properly, with other people, real data and enough time to be wrong a few times."
+  />
+
+  <section class="wrap">
+    <div class="section-title">
+      <h2>Threads</h2>
+      <span>{threads.length} so far</span>
+    </div>
+
+    {
+      threads.map(({ entry, Content }) => (
+        <article class="thread" id={entry.id}>
+          <div class="thread-meta">
+            <p class="field">{entry.data.field}</p>
+            <p>{entry.data.where}</p>
+            <p>{entry.data.when}</p>
+            {entry.data.collaborators && <p>{entry.data.collaborators}</p>}
+          </div>
+          <div>
+            <h3>{entry.data.title}</h3>
+            <div class="prose prose-small">
+              <Content />
+            </div>
+            <ul class="tags">
+              {entry.data.methods.map((method) => <li>{method}</li>)}
+            </ul>
+            {
+              entry.data.links.length > 0 && (
+                <p class="thread-links">
+                  {entry.data.links.map((link) => (
+                    <a class="link" href={link.href}>
+                      {link.label} ↗
+                    </a>
+                  ))}
+                </p>
+              )
+            }
+          </div>
+        </article>
+      ))
+    }
+  </section>
+
+  <section class="wrap block" id="publications">
+    <div class="section-title">
+      <h2>Publications, posters and talks</h2>
+      <span>{papers.length}</span>
+    </div>
+
+    {
+      papers.length === 0 ? (
+        <div class="empty">
+          <p class="empty-big">∅</p>
+          <p>
+            The empty set, for now. Nothing here has gone through peer review yet, and I would
+            rather show an honest blank than pad it.
+          </p>
+        </div>
+      ) : (
+        <ol class="papers">
+          {papers.map((paper) => (
+            <li>
+              <span class="paper-year">{paper.year}</span>
+              <div>
+                <p class="paper-title">
+                  {paper.link ? (
+                    <a class="link" href={paper.link}>
+                      {paper.title}
+                    </a>
+                  ) : (
+                    paper.title
+                  )}
+                </p>
+                <p class="paper-by">{paper.authors}</p>
+                <p class="paper-venue">
+                  {paper.venue} · {paper.kind}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )
+    }
+  </section>
+</Layout>
+
+<style>
+  .thread {
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+    gap: clamp(1.5rem, 5vw, 4rem);
+    padding: clamp(1.75rem, 4vw, 3rem) 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .thread-meta {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    line-height: 1.6;
+    color: var(--dim);
+  }
+
+  .thread-meta p {
+    margin: 0 0 0.35rem;
+  }
+
+  .thread-meta .field {
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  h3 {
+    max-width: 22ch;
+    margin: 0 0 1.1rem;
+    font-size: clamp(1.75rem, 4.2vw, 3rem);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+  }
+
+  .prose-small {
+    max-width: 40rem;
+    font-size: 1.0625rem;
+  }
+
+  .tags {
+    margin-top: 1.4rem;
+  }
+
+  .thread-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    margin: 1.25rem 0 0;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+  }
+
+  .empty {
+    display: flex;
+    align-items: center;
+    gap: clamp(1.25rem, 4vw, 2.5rem);
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    border: 1px dashed var(--line);
+    border-radius: 20px;
+    color: var(--muted);
+  }
+
+  .empty p {
+    max-width: 34rem;
+    margin: 0;
+  }
+
+  .empty .empty-big {
+    font-family: var(--display);
+    font-size: clamp(3.5rem, 9vw, 6rem);
+    line-height: 1;
+    color: var(--accent);
+  }
+
+  .papers {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .papers li {
+    display: grid;
+    grid-template-columns: 4rem 1fr;
+    gap: 1.5rem;
+    padding: 1.25rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .papers p {
+    margin: 0;
+  }
+
+  .paper-year,
+  .paper-venue {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--dim);
+  }
+
+  .paper-title {
+    font-family: var(--display);
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .paper-by {
+    color: var(--muted);
+  }
+
+  @media (max-width: 48rem) {
+    .thread {
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+
+    .empty {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+</style>

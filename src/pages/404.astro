@@ -1,0 +1,45 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Spacetime from "../components/Spacetime.astro";
+---
+
+<Layout title="Not found" accent="pink">
+  <section class="lost">
+    <Spacetime />
+    <div class="wrap lost-in">
+      <p class="eyebrow"><span>404</span> / Not found</p>
+      <h1>This page is outside the observable universe.</h1>
+      <p>Either it never existed, or its light has not reached you yet.</p>
+      <a class="button button-solid" href="/" data-mass>Back to somewhere real</a>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .lost {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 70vh;
+    overflow: hidden;
+  }
+
+  .lost-in {
+    position: relative;
+    z-index: 1;
+  }
+
+  h1 {
+    max-width: 16ch;
+    margin: 1rem 0;
+    font-size: clamp(2.5rem, 7vw, 5.5rem);
+    line-height: 0.98;
+    letter-spacing: -0.04em;
+  }
+
+  p:not(.eyebrow) {
+    margin: 0 0 2rem;
+    color: var(--muted);
+    font-size: 1.15rem;
+  }
+</style>

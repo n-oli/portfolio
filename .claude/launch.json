@@ -1,0 +1,20 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "portfolio",
+      "runtimeExecutable": "wsl.exe",
+      "runtimeArgs": [
+        "-d",
+        "Ubuntu-26.04",
+        "--cd",
+        "/mnt/c/Users/nabin/git_land/portfolio",
+        "--",
+        "bash",
+        "-lic",
+        "npm run dev -- --host 0.0.0.0 --port 4321"
+      ],
+      "port": 4321
+    }
+  ]
+}
