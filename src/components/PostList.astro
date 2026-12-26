@@ -1,0 +1,45 @@
+---
+// Blog posts as rows, newest first. Used on the home page and on /blog.
+import { formatDate, readingTime } from "../lib/format";
+import { getPosts } from "../lib/posts";
+
+interface Props {
+  level?: "h2" | "h3";
+  showReadingTime?: boolean;
+}
+
+const { level: Heading = "h2", showReadingTime = false } = Astro.props;
+const posts = await getPosts();
+---
+
+<ul class="rows">
+  {
+    posts.map((post) => (
+      <li class="row">
+        <p class="meta">
+          <time datetime={post.data.date.toISOString().slice(0, 10)}>{formatDate(post.data.date)}</time>
+          {showReadingTime && (
+            <>
+              <br />
+              {readingTime(post.body)}
+            </>
+          )}
+        </p>
+        <div>
+          <Heading class="title">
+            <a href={`/blog/${post.id}`}>{post.data.title}</a>
+          </Heading>
+          <p>{post.data.summary}</p>
+        </div>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .title {
+    margin-bottom: 0.25rem;
+    font-size: var(--text-md);
+    line-height: 1.35;
+  }
+</style>

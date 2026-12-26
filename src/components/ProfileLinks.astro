@@ -1,0 +1,18 @@
+---
+// Email · GitHub · LinkedIn · Résumé, on the home and about pages.
+import ArrowLink from "./ArrowLink.astro";
+import { person } from "../data/site";
+
+interface Props {
+  showEmail?: boolean; // print the address itself instead of the word "Email"
+}
+
+const { showEmail = false } = Astro.props;
+---
+
+<ul class="dotted">
+  <li><a href={`mailto:${person.email}`}>{showEmail ? person.email : "Email"}</a></li>
+  <li><ArrowLink href={person.github}>GitHub</ArrowLink></li>
+  <li><ArrowLink href={person.linkedin}>LinkedIn</ArrowLink></li>
+  <li><ArrowLink href={person.resume}>Résumé (PDF)</ArrowLink></li>
+</ul>

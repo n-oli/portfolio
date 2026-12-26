@@ -1,0 +1,14 @@
+---
+// A link with an arrow: → for pages on this site, ↗ for files and other sites. The arrow is only
+// decoration, so screen readers skip it.
+interface Props {
+  href: string;
+}
+
+const { href } = Astro.props;
+const isPage = href.startsWith("/") && !href.endsWith(".pdf");
+// U+FE0E asks for a plain text arrow; without it phones draw ↗ as a blue emoji
+const arrow = isPage ? "→" : "↗\uFE0E";
+---
+
+<a href={href}><slot /> <span aria-hidden="true">{arrow}</span></a>

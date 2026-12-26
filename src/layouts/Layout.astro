@@ -1,5 +1,8 @@
 ---
 // The shell around every page: <head>, fonts, the top bar and the footer.
+import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
+import "@fontsource-variable/atkinson-hyperlegible-next/wght-italic.css";
+import "@fontsource-variable/atkinson-hyperlegible-mono/wght.css";
 import "../styles/global.css";
 import Nav from "../components/Nav.astro";
 import Footer from "../components/Footer.astro";
@@ -8,10 +11,9 @@ import { person } from "../data/site";
 interface Props {
   title?: string; // leave empty on the home page
   description?: string;
-  accent?: "amber" | "blue" | "green" | "coral" | "pink" | "violet";
 }
 
-const { title, description = person.description, accent = "amber" } = Astro.props;
+const { title, description = person.description } = Astro.props;
 const fullTitle = title ? `${title} · ${person.name}` : person.name;
 ---
 
@@ -20,27 +22,49 @@ const fullTitle = title ? `${title} · ${person.name}` : person.name;
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#08090d" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Inter:ital,opsz,wght@0,14..32,400..600;1,14..32,400..600&family=JetBrains+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
-
-    <title>{fullTitle}</title>
+    <script is:inline>
+      // The site is dark unless the visitor has picked light. This runs before the first paint, so a
+      // saved choice never flashes the wrong colors.
+      document.documentElement.classList.add("js");
+      try {
+        if (localStorage.getItem("theme") === "light") {
+          document.documentElement.dataset.theme = "light";
+        }
+      } catch {}
+    </script>
   </head>
-  <body data-accent={accent}>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
     <Nav />
-    <main>
-      <slot />
+    <main id="main">
+      <div class="wrap">
+        <slot />
+      </div>
     </main>
     <Footer />
   </body>
 </html>
+
+<style>
+  .skip {
+    position: absolute;
+    top: 0;
+    left: 1rem;
+    z-index: 1;
+    padding: 0.5rem 0.9rem;
+    background: var(--cab);
+    color: var(--on-cab);
+    transform: translateY(-110%);
+  }
+
+  .skip:focus {
+    transform: none;
+  }
+</style>

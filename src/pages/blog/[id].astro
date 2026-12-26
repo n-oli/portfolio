@@ -1,15 +1,13 @@
 ---
 // One blog post. Astro builds one of these pages for every Markdown file in src/content/blog.
-import { getCollection, render } from "astro:content";
+import { render } from "astro:content";
 import "katex/dist/katex.min.css";
 import Layout from "../../layouts/Layout.astro";
-import Glyph from "../../components/Glyph.astro";
-import { formatDate, readingTime } from "../../lib/glyph";
+import { formatDate, readingTime } from "../../lib/format";
+import { getPosts } from "../../lib/posts";
 
 export async function getStaticPaths() {
-  const posts = (await getCollection("blog", ({ data }) => !data.draft)).sort(
-    (a, b) => b.data.date.getTime() - a.data.date.getTime(),
-  );
+  const posts = await getPosts();
   return posts.map((post, i) => ({
     params: { id: post.id },
     props: { post, newer: posts[i - 1], older: posts[i + 1] },
@@ -20,45 +18,42 @@ const { post, newer, older } = Astro.props;
 const { Content } = await render(post);
 ---
 
-<Layout title={post.data.title} description={post.data.summary} accent="coral">
-  <article class="wrap">
-    <header class="post-head">
-      <div>
-        <a class="back" href="/blog">← Writing</a>
-        <h1>{post.data.title}</h1>
-        <p class="summary">{post.data.summary}</p>
-        <p class="meta">
-          <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
-          <span>·</span>
-          <span>{readingTime(post.body)}</span>
-        </p>
-      </div>
-      <div class="post-glyph">
-        <Glyph seed={post.data.title} draw />
-      </div>
+<Layout title={post.data.title} description={post.data.summary}>
+  <article>
+    <header>
+      <a href="/blog">← Writing</a>
+      <h1>{post.data.title}</h1>
+      <p class="meta">
+        <time datetime={post.data.date.toISOString().slice(0, 10)}>{formatDate(post.data.date)}</time>
+        · {readingTime(post.body)}
+      </p>
     </header>
 
     <div class="prose">
       <Content />
     </div>
 
-    <nav class="more" aria-label="More posts">
+    <!-- Four cells in a square: the simplest pattern in Life that never changes, and close enough to
+         the little square mathematicians put at the end of a proof -->
+    <svg class="qed" viewBox="0 0 13 13" width="13" height="13" role="img" aria-label="End of post">
+      <path d="M0 0h6v6H0zM7 0h6v6H7zM0 7h6v6H0zM7 7h6v6H7z"></path>
+    </svg>
+
+    <nav aria-label="More posts">
       {
-        older ? (
-          <a href={`/blog/${older.id}`}>
-            <span>← Older</span>
-            {older.data.title}
-          </a>
-        ) : (
-          <span />
+        newer && (
+          <p>
+            <span class="meta">Newer</span>
+            <a href={`/blog/${newer.id}`}>{newer.data.title}</a>
+          </p>
         )
       }
       {
-        newer && (
-          <a class="newer" href={`/blog/${newer.id}`}>
-            <span>Newer →</span>
-            {newer.data.title}
-          </a>
+        older && (
+          <p>
+            <span class="meta">Older</span>
+            <a href={`/blog/${older.id}`}>{older.data.title}</a>
+          </p>
         )
       }
     </nav>
@@ -66,93 +61,44 @@ const { Content } = await render(post);
 </Layout>
 
 <style>
-  .post-head {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 12rem);
-    gap: 2rem;
-    align-items: end;
-    padding: clamp(2.5rem, 7vw, 5rem) 0 clamp(2rem, 5vw, 3.5rem);
-    margin-bottom: clamp(2rem, 5vw, 3.5rem);
-    border-bottom: 1px solid var(--line);
+  article {
+    max-width: 42rem;
+    margin-inline: auto;
   }
 
-  .back {
-    font-family: var(--mono);
-    font-size: 0.8rem;
-    color: var(--muted);
-  }
-
-  .back:hover {
-    color: var(--accent);
+  header {
+    margin-bottom: 2rem;
   }
 
   h1 {
-    max-width: 18ch;
-    margin: 1.25rem 0 1rem;
-    font-size: clamp(2.4rem, 7vw, 5rem);
-    line-height: 0.98;
-    letter-spacing: -0.04em;
+    margin-block: 1.25rem 0.6rem;
   }
 
-  .summary {
-    max-width: 36rem;
-    margin: 0 0 1.25rem;
-    font-size: clamp(1.1rem, 2vw, 1.3rem);
-    line-height: 1.5;
-    color: var(--muted);
+  .prose {
+    font-size: var(--text-md);
+    line-height: 1.65;
   }
 
-  .meta {
-    display: flex;
-    gap: 0.6rem;
-    margin: 0;
-    font-family: var(--mono);
-    font-size: 0.78rem;
-    color: var(--dim);
+  .qed {
+    display: block;
+    margin-top: 1.5rem;
+    fill: var(--ink);
   }
 
-  .more {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1.5rem;
-    max-width: 43rem;
-    margin-top: clamp(3rem, 7vw, 5rem);
-    padding-top: 1.5rem;
+  nav {
+    margin-top: 3rem;
+    padding-top: 1.25rem;
     border-top: 1px solid var(--line);
   }
 
-  .more a {
-    font-family: var(--display);
-    font-size: 1.2rem;
-    font-weight: 600;
-    line-height: 1.2;
-    transition: color 0.2s;
+  nav p {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    align-items: baseline;
+    justify-items: start;
   }
 
-  .more a:hover {
-    color: var(--accent);
-  }
-
-  .more a span {
-    display: block;
-    margin-bottom: 0.4rem;
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    font-weight: 400;
-    color: var(--dim);
-  }
-
-  .more .newer {
-    text-align: right;
-  }
-
-  @media (max-width: 44rem) {
-    .post-head {
-      grid-template-columns: 1fr;
-    }
-
-    .post-glyph {
-      display: none;
-    }
+  nav p + p {
+    margin-top: 0.35rem;
   }
 </style>

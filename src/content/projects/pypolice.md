@@ -1,9 +1,10 @@
 ---
 title: "Pypolice"
-tagline: "A Python code reviewer with opinions."
+tagline: "LLM-backed Python code reviewer built with Streamlit and LangChain."
+context: "Personal Project"
 tools: ["Python", "LangChain", "Streamlit"]
 repo: "https://github.com/n-oli/Pypolice"
-order: 1
+order: 3
 ---
 
-Paste in some Python and it gives the code a rating, then tells you what it would fix and why. Underneath it is a Streamlit app talking to an LLM through LangChain.
+Takes a Python snippet, rates code quality, and returns targeted refactoring suggestions with explanations through a lightweight Streamlit interface.

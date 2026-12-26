@@ -4,85 +4,33 @@ import { person } from "../data/site";
 const year = new Date().getFullYear();
 ---
 
-<footer class="footer">
-  <div class="wrap">
-    <p class="eyebrow">Say hello</p>
-    <a class="mail" href={`mailto:${person.email}`}>{person.email}</a>
-
-    <div class="bottom">
-      <ul>
-        <li><a href={person.github}>GitHub</a></li>
-        <li><a href={person.linkedin}>LinkedIn</a></li>
-        <li><a href={person.resume}>Résumé</a></li>
-      </ul>
-      <p
-        class="taxicab"
-        title="The smallest number that is a sum of two cubes in two different ways."
-      >
-        1729 = 1³ + 12³ = 9³ + 10³
-      </p>
-      <p>© {year} {person.name}</p>
-    </div>
+<footer>
+  <div class="wrap line">
+    <ul class="dotted">
+      <li><a href={`mailto:${person.email}`}>{person.email}</a></li>
+      <li><a href={person.github}>GitHub</a></li>
+      <li><a href={person.linkedin}>LinkedIn</a></li>
+      <li><a href={person.resume}>Résumé</a></li>
+    </ul>
+    <ul class="dotted">
+      <li>1729 = 1³ + 12³ = 9³ + 10³</li>
+      <li>© {year} {person.name}</li>
+    </ul>
   </div>
 </footer>
 
 <style>
-  .footer {
-    margin-top: clamp(3rem, 8vw, 6rem);
-    padding-block: clamp(2.5rem, 6vw, 4rem) 2rem;
+  footer {
     border-top: 1px solid var(--line);
+    font-size: var(--text-sm);
+    color: var(--muted);
   }
 
-  .mail {
-    display: inline-block;
-    margin-top: 0.6rem;
-    font-family: var(--display);
-    font-size: clamp(1.5rem, 5.2vw, 3.5rem);
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.1;
-    overflow-wrap: anywhere;
-    transition: color 0.2s;
-  }
-
-  .mail:hover {
-    color: var(--accent);
-  }
-
-  .bottom {
+  .line {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     justify-content: space-between;
-    gap: 0.75rem 2rem;
-    margin-top: 3rem;
-    font-family: var(--mono);
-    font-size: 0.78rem;
-    color: var(--dim);
-  }
-
-  .bottom p {
-    margin: 0;
-  }
-
-  ul {
-    display: flex;
-    gap: 1.5rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  ul a {
-    color: var(--muted);
-    transition: color 0.15s;
-  }
-
-  ul a:hover {
-    color: var(--accent);
-  }
-
-  .taxicab {
-    cursor: help;
+    gap: 0.5rem 2rem;
+    padding-block: 1.5rem;
   }
 </style>

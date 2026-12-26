@@ -4,6 +4,11 @@
     "public": "dist",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "cleanUrls": true,
+    "trailingSlash": false,
+    "redirects": [
+      { "source": "/lab", "destination": "/", "type": 301 },
+      { "source": "/lab/**", "destination": "/", "type": 301 }
+    ],
     "headers": [
       {
         "source": "/_astro/**",

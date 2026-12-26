@@ -1,334 +1,109 @@
 ---
-// Home page: the bending grid, a table of contents, the latest writing and a "now" list.
-import { getCollection } from "astro:content";
 import Layout from "../layouts/Layout.astro";
-import Spacetime from "../components/Spacetime.astro";
-import Glyph from "../components/Glyph.astro";
-import { person, sections, now, nowUpdated } from "../data/site";
-import { formatDate } from "../lib/glyph";
+import ArrowLink from "../components/ArrowLink.astro";
+import NameBoard from "../components/NameBoard.astro";
+import PostList from "../components/PostList.astro";
+import ProfileLinks from "../components/ProfileLinks.astro";
+import WorkLinks from "../components/WorkLinks.astro";
+import { selectedWork } from "../data/site";
+import { getPosts } from "../lib/posts";
 
-const posts = (await getCollection("blog", ({ data }) => !data.draft)).sort(
-  (a, b) => b.data.date.getTime() - a.data.date.getTime(),
-);
-const projects = await getCollection("projects");
-const research = await getCollection("research");
-
-const counts: Record<string, string> = {
-  "/projects": `${projects.length} projects`,
-  "/research": `${research.length} threads`,
-  "/blog": `${posts.length} posts`,
-  "/lab": "3 toys",
-  "/about": "1 human",
-};
+const posts = await getPosts();
 ---
 
 <Layout>
-  <section class="hero">
-    <Spacetime />
-    <div class="wrap hero-in">
-      <p class="eyebrow"><span>{person.name}</span> / {person.location}</p>
-      <h1>
-        Math, physics and code keep turning out to be <em>the same thing.</em>
-      </h1>
+  <NameBoard />
+
+  <section class="intro" aria-label="Introduction">
+    <img src="/nabin.jpg" alt="Portrait of Nabin Oli" width="128" height="128" />
+    <div>
       <p class="lead">
-        I'm Nabin. I study mathematics and computer science, and this is where I keep what I
-        build, what I research and what I'm still figuring out.
+        I'm Nabin Oli — a Computer Science and Mathematics student at Southern Connecticut State
+        University.
       </p>
-      <div class="actions">
-        <a class="button button-solid" href="/blog" data-mass>Read the writing</a>
-        <a class="button" href="/lab" data-mass>Play in the lab</a>
-      </div>
-      <p class="hint">↳ Move your cursor. You have mass, and so do the buttons.</p>
+      <p>
+        My work sits where software engineering meets scientific computing: adversarial machine
+        learning, GPU-accelerated molecular dynamics, statistical replication, and teaching math and
+        algorithms.
+      </p>
+      <ProfileLinks />
     </div>
   </section>
 
-  <section class="wrap block">
-    <ol class="index">
+  <section>
+    <div class="section-head">
+      <h2>Selected work</h2>
+      <ul class="dotted">
+        <li><ArrowLink href="/projects">Projects</ArrowLink></li>
+        <li><ArrowLink href="/research">Research</ArrowLink></li>
+      </ul>
+    </div>
+    <ul class="rows">
       {
-        sections.map((section, i) => (
-          <li>
-            <a href={section.href} data-accent={section.accent}>
-              <span class="index-n">0{i + 1}</span>
-              <span class="index-title">{section.label}</span>
-              <span class="index-blurb">{section.blurb}</span>
-              <span class="index-count">{counts[section.href]} →</span>
-            </a>
+        selectedWork.map((work) => (
+          <li class="row">
+            <p class="meta">{work.when}</p>
+            <div class="stack">
+              <h3>{work.title}</h3>
+              <p>{work.result}</p>
+              <WorkLinks links={work.links} />
+            </div>
           </li>
         ))
       }
-    </ol>
+    </ul>
   </section>
 
-  <section class="wrap block split">
-    <div data-accent="coral">
-      <div class="section-title">
-        <h2>Latest writing</h2>
-        <a href="/blog">All posts →</a>
-      </div>
-      <ul class="posts">
-        {
-          posts.slice(0, 3).map((post) => (
-            <li>
-              <a href={`/blog/${post.id}`}>
-                <div class="post-glyph">
-                  <Glyph seed={post.data.title} />
-                </div>
-                <div>
-                  <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
-                  <h3>{post.data.title}</h3>
-                  <p>{post.data.summary}</p>
-                </div>
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </div>
-
-    <aside class="now" data-accent="green">
-      <div class="section-title">
-        <h2>Now</h2>
-        <span>{nowUpdated}</span>
-      </div>
-      <ul>
-        {now.map((item) => <li>{item}</li>)}
-      </ul>
-    </aside>
-  </section>
+  {
+    posts.length > 0 && (
+      <section>
+        <div class="section-head">
+          <h2>Writing</h2>
+          <ArrowLink href="/blog">All posts</ArrowLink>
+        </div>
+        <PostList level="h3" />
+      </section>
+    )
+  }
 </Layout>
 
 <style>
-  /* ---------- Hero ---------- */
-
-  .hero {
-    position: relative;
-    display: flex;
-    align-items: center;
-    min-height: min(88vh, 52rem);
-    overflow: hidden;
-    /* Fade the grid out at the bottom */
-    mask-image: linear-gradient(to bottom, #000 78%, transparent);
-  }
-
-  /* Darken the grid behind the text so the words stay easy to read */
-  .hero::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      100deg,
-      color-mix(in srgb, var(--bg) 82%, transparent) 0%,
-      color-mix(in srgb, var(--bg) 62%, transparent) 45%,
-      transparent 85%
-    );
-    pointer-events: none;
-  }
-
-  .hero-in {
-    position: relative;
-    z-index: 1;
-    padding-block: clamp(3rem, 8vw, 6rem);
-  }
-
-  h1 {
-    max-width: 15ch;
-    margin: 1.25rem 0 1.75rem;
-    font-size: clamp(2.75rem, 8.4vw, 7rem);
-    font-weight: 700;
-    line-height: 0.95;
-    letter-spacing: -0.045em;
-  }
-
-  h1 em {
-    font-style: normal;
-    color: var(--accent);
-  }
-
-  .lead {
-    max-width: 33rem;
-    margin: 0 0 2rem;
-    font-size: clamp(1.125rem, 2vw, 1.35rem);
-    line-height: 1.5;
-    color: var(--muted);
-  }
-
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-  }
-
-  .hint {
-    margin: 2.25rem 0 0;
-    font-family: var(--mono);
-    font-size: 0.78rem;
-    color: var(--dim);
-  }
-
-  @media (hover: none) {
-    .hint {
-      display: none;
-    }
-  }
-
-  /* ---------- Table of contents ---------- */
-
-  .index {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    border-top: 1px solid var(--line);
-  }
-
-  .index a {
+  .intro {
     display: grid;
-    grid-template-columns: 3rem minmax(0, 1fr) minmax(0, 1fr) auto;
-    align-items: baseline;
-    gap: 1.5rem;
-    padding: clamp(1rem, 2.4vw, 1.75rem) 0;
-    border-bottom: 1px solid var(--line);
-    transition:
-      padding 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
-      background 0.3s;
-  }
-
-  .index a:hover {
-    padding-left: 1.25rem;
-    background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%);
-  }
-
-  .index-n,
-  .index-count {
-    font-family: var(--mono);
-    font-size: 0.8rem;
-    color: var(--dim);
-  }
-
-  .index-title {
-    font-family: var(--display);
-    font-size: clamp(2rem, 6vw, 4.5rem);
-    font-weight: 700;
-    letter-spacing: -0.04em;
-    line-height: 1;
-    transition: color 0.2s;
-  }
-
-  .index a:hover .index-title,
-  .index a:hover .index-count {
-    color: var(--accent);
-  }
-
-  .index-blurb {
-    color: var(--muted);
-  }
-
-  /* ---------- Writing and now ---------- */
-
-  .split {
-    display: grid;
-    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-    gap: clamp(2rem, 5vw, 4.5rem);
+    grid-template-columns: 8rem minmax(0, 1fr);
+    gap: 1.75rem;
     align-items: start;
+    margin-top: 2.25rem;
   }
 
-  .posts,
-  .now ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
+  .intro img {
+    display: block;
+    border-radius: 10px;
   }
 
-  .posts a {
-    display: grid;
-    grid-template-columns: 4.5rem 1fr;
-    gap: 1.5rem;
-    align-items: center;
-    padding: 1.25rem 0;
-    border-bottom: 1px solid var(--line);
+  .intro p {
+    max-width: 42rem;
+    margin-bottom: 0.6rem;
   }
 
-  .posts li:first-child a {
-    padding-top: 0;
+  .intro .lead {
+    font-size: var(--text-lg);
+    line-height: 1.35;
+    font-weight: 500;
   }
 
-  .post-glyph {
-    opacity: 0.75;
-    transition:
-      opacity 0.2s,
-      transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  .stack > * + * {
+    margin-top: 0.3rem;
   }
 
-  .posts a:hover .post-glyph {
-    opacity: 1;
-    transform: rotate(90deg);
-  }
-
-  .posts time {
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    color: var(--dim);
-  }
-
-  .posts h3 {
-    margin: 0.2rem 0 0.3rem;
-    font-size: 1.4rem;
-    line-height: 1.15;
-    transition: color 0.2s;
-  }
-
-  .posts a:hover h3 {
-    color: var(--accent);
-  }
-
-  .posts p {
-    margin: 0;
-    color: var(--muted);
-    font-size: 0.98rem;
-  }
-
-  .now li {
-    position: relative;
-    padding: 0 0 1rem 1.4rem;
-    color: var(--muted);
-  }
-
-  .now li::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 0.6em;
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent);
-  }
-
-  @media (max-width: 56rem) {
-    .index a {
-      grid-template-columns: 2.25rem minmax(0, 1fr) auto;
-      gap: 0.25rem 1rem;
+  @media (max-width: 40rem) {
+    .intro {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.1rem;
     }
 
-    .index-blurb {
-      grid-column: 2 / -1;
-      grid-row: 2;
-      font-size: 0.95rem;
-    }
-
-    .split {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  @media (max-width: 30rem) {
-    .index-count {
-      display: none;
-    }
-
-    .posts a {
-      grid-template-columns: 3.25rem 1fr;
-      gap: 1rem;
+    .intro img {
+      width: 7rem;
     }
   }
 </style>

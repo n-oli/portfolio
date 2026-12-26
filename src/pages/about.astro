@@ -1,165 +1,136 @@
 ---
-// About page. The text is written right here; edit it like any other writing.
+// About page. The text is written right here; the timeline is in src/data/site.ts.
 import Layout from "../layouts/Layout.astro";
-import PageHead from "../components/PageHead.astro";
-import { person, now, nowUpdated } from "../data/site";
+import ProfileLinks from "../components/ProfileLinks.astro";
+import { timeline } from "../data/site";
 ---
 
 <Layout
   title="About"
-  description="About Nabin Oli, a mathematics and computer science student at Southern Connecticut State University."
-  accent="violet"
+  description="About Nabin Oli, a Computer Science and Mathematics double major at Southern Connecticut State University."
 >
-  <PageHead number="05" title="About" lead="The person typing all of this." />
+  <header class="page-head">
+    <h1>About</h1>
+  </header>
 
-  <div class="wrap about">
-    <figure>
-      <img src="/nabin.jpg" alt="Portrait of Nabin Oli" width="800" height="800" />
-      <figcaption>{person.location}</figcaption>
-    </figure>
-
+  <section class="bio" aria-label="Biography">
+    <img src="/nabin.jpg" alt="Portrait of Nabin Oli" width="200" height="200" />
     <div class="prose">
-      <p class="big">
-        I'm Nabin. I study mathematics and computer science, and I am happiest in the overlap.
+      <p>
+        I'm Nabin Oli, a Computer Science and Mathematics double major at Southern Connecticut State
+        University. I transferred in Fall 2026 after two years at Caldwell University (3.98 GPA).
       </p>
       <p>
-        I'm a double major at Southern Connecticut State University, where I transferred in 2026
-        after two years at Caldwell University. The classes I enjoy most are the ones that refuse
-        to stay in their lane: quantum mechanics, number theory, algorithms, and anything where a
-        physics problem quietly turns into a numerical method.
+        Most of what draws me in lives where theory turns into working code—quantum mechanics, number
+        theory, differential equations, algorithms, and numerical simulations. That curiosity has
+        taken me from attacking dynamic malware classifiers and building GPU molecular dynamics
+        pipelines to replicating empirical studies at Microsoft Research NYC and modeling a lunar
+        trajectory in NASA GMAT.
       </p>
       <p>
-        That habit has taken me to some different rooms. I have broken malware classifiers with
-        adversarial examples, simulated proteins folding, re-run published data science at
-        Microsoft Research to see if it held up, and planned a Moon landing in NASA's GMAT. The
-        <a href="/research">research</a> and <a href="/projects">projects</a> pages have the details.
+        I also spend a lot of time teaching. At Caldwell I worked as a Teaching Assistant,
+        Supplemental Instructor, and peer tutor across Calculus, Differential Equations, Physics,
+        Data Structures, and Algorithms, and during the 2026 Biotechnology Research Fellowship I
+        mentored ten high school students through their first computational research projects.
+        Explaining something is still the fastest way I know to find out whether I actually
+        understand it.
       </p>
       <p>
-        I also teach whenever someone lets me. I have been a teaching assistant, a supplemental
-        instructor and a peer tutor for calculus, differential equations, physics, data structures
-        and algorithms, and in the summer of 2026 I mentored ten high school students through
-        their first research projects. Explaining something is the fastest way I know to find out
-        whether I understand it, which is also why this site has a
-        <a href="/blog">writing</a> section.
-      </p>
-      <p>
-        At Caldwell I spent my spare hours in the robotics, astronomy and maths clubs, and on the
-        student government's programming board.
-      </p>
-
-      <h2>Now</h2>
-      <ul>
-        {now.map((item) => <li>{item}</li>)}
-      </ul>
-      <p class="updated">Updated {nowUpdated}.</p>
-
-      <h2>Elsewhere</h2>
-      <p class="elsewhere">
-        <a class="button" href={`mailto:${person.email}`}>Email</a>
-        <a class="button" href={person.github}>GitHub</a>
-        <a class="button" href={person.linkedin}>LinkedIn</a>
-        <a class="button button-solid" href={person.resume}>Résumé (PDF)</a>
+        Outside class and research, I was active in Caldwell's Robotics, Astronomy, and Math clubs,
+        as well as the Student Government Programming Board.
       </p>
     </div>
-  </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>Timeline</h2>
+    </div>
+    <ul class="rows">
+      {
+        timeline.map((moment) => (
+          <li class="row tight">
+            <p class="meta date">{moment.when}</p>
+            <div>
+              <h3>{moment.what}</h3>
+              <p>{moment.where}</p>
+              {moment.note && <p class="meta">{moment.note}</p>}
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>Tools &amp; Languages</h2>
+    </div>
+    <dl class="rows">
+      <div class="row tight">
+        <dt class="meta">Languages</dt>
+        <dd>Python, R, C, Go, TypeScript / JavaScript, Bash, Awk</dd>
+      </div>
+      <div class="row tight">
+        <dt class="meta">Tools &amp; Libraries</dt>
+        <dd>
+          PyTorch, GROMACS, PyMOL, NASA GMAT, LangChain, Streamlit, React Native / Expo, Arduino /
+          ESP32
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>Contact &amp; 1729</h2>
+    </div>
+    <ProfileLinks showEmail />
+    <p class="taxicab">
+      The 1729 in my email is deliberate — the smallest positive integer expressible as the sum of
+      two positive cubes in two different ways: 1729 = 1³ + 12³ = 9³ + 10³.
+    </p>
+  </section>
 </Layout>
 
 <style>
-  .about {
+  .bio {
     display: grid;
-    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
-    gap: clamp(2rem, 6vw, 5rem);
+    grid-template-columns: 12.5rem minmax(0, 1fr);
+    gap: 2.25rem;
     align-items: start;
   }
 
-  figure {
-    position: sticky;
-    top: 6rem;
+  .bio img {
+    display: block;
+    border-radius: 10px;
+  }
+
+  .bio .prose {
+    max-width: 42rem;
+  }
+
+  .tight {
+    padding-block: 0.85rem;
+  }
+
+  h3 {
+    font-size: var(--text-base);
+  }
+
+  dd {
     margin: 0;
   }
 
-  /* The photo sits on a coloured block that is offset behind it */
-  figure::before {
-    content: "";
-    position: absolute;
-    inset: 1rem -1rem auto 1rem;
-    aspect-ratio: 1;
-    border-radius: 20px;
-    background: var(--accent);
-    opacity: 0.85;
+  .taxicab {
+    max-width: 42rem;
+    margin-top: 0.75rem;
   }
 
-  img {
-    position: relative;
-    display: block;
-    width: 100%;
-    border-radius: 20px;
-    filter: grayscale(1) contrast(1.05);
-  }
-
-  figcaption {
-    position: relative;
-    margin-top: 1.75rem;
-    font-family: var(--mono);
-    font-size: 0.78rem;
-    color: var(--dim);
-  }
-
-  .big {
-    font-family: var(--display);
-    font-size: clamp(1.6rem, 3.4vw, 2.4rem);
-    font-weight: 600;
-    line-height: 1.15;
-    letter-spacing: -0.03em;
-    color: var(--text);
-  }
-
-  .prose {
-    color: var(--muted);
-  }
-
-  .prose h2 {
-    color: var(--text);
-  }
-
-  .updated {
-    font-family: var(--mono);
-    font-size: 0.78rem;
-    color: var(--dim);
-  }
-
-  .elsewhere {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-  }
-
-  .elsewhere a {
-    color: var(--text);
-    text-decoration: none;
-  }
-
-  .elsewhere a.button-solid {
-    color: var(--bg);
-  }
-
-  .elsewhere a:hover {
-    color: var(--accent);
-  }
-
-  .elsewhere a.button-solid:hover {
-    color: var(--bg);
-  }
-
-  @media (max-width: 52rem) {
-    .about {
-      grid-template-columns: 1fr;
-    }
-
-    figure {
-      position: relative;
-      top: 0;
-      max-width: 18rem;
+  @media (max-width: 40rem) {
+    .bio {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.5rem;
     }
   }
 </style>

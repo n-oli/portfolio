@@ -1,147 +1,64 @@
 ---
-// Projects. Each one is a Markdown file in src/content/projects.
+// Each project is a Markdown file in src/content/projects.
 import { getCollection, render } from "astro:content";
 import Layout from "../layouts/Layout.astro";
-import PageHead from "../components/PageHead.astro";
-import Glyph from "../components/Glyph.astro";
+import WorkLinks from "../components/WorkLinks.astro";
+import type { Link } from "../data/site";
 
 const entries = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
 const projects = await Promise.all(
-  entries.map(async (entry) => ({ entry, Content: (await render(entry)).Content })),
+  entries.map(async (entry) => {
+    const { data } = entry;
+    const links: Link[] = [];
+    if (data.repo) links.push({ label: "GitHub", href: data.repo });
+    if (data.link) links.push({ label: data.linkLabel ?? "Read more", href: data.link });
+    return { id: entry.id, data, links, Content: (await render(entry)).Content };
+  }),
 );
 ---
 
-<Layout
-  title="Projects"
-  description="Things Nabin Oli has built, from an LLM code reviewer to a simulated Moon landing."
-  accent="blue"
->
-  <PageHead number="01" title="Projects" lead="Things I built, some of which still work." />
+<Layout title="Projects" description="Software, hardware, and simulation tools Nabin Oli has built.">
+  <header class="page-head">
+    <h1>Projects</h1>
+    <p>Software, hardware, and simulation tools I have built.</p>
+  </header>
 
-  <div class="wrap grid">
-    {
-      projects.map(({ entry, Content }, i) => (
-        <article class="card" id={entry.id}>
-          <div class="card-top">
-            <span class="card-n">{String(i + 1).padStart(2, "0")}</span>
-            {entry.data.context && <span class="card-context">{entry.data.context}</span>}
-          </div>
-          <div class="card-glyph">
-            <Glyph seed={entry.data.title} />
-          </div>
-          <h2>{entry.data.title}</h2>
-          <p class="tagline">{entry.data.tagline}</p>
-          <div class="prose prose-small">
+  {
+    projects.map(({ id, data, links, Content }) => (
+      <article class="row" id={id}>
+        <p class="meta">{data.context}</p>
+        <div>
+          <h2>{data.title}</h2>
+          <p class="tagline">{data.tagline}</p>
+          {data.image && <img src={data.image} alt={data.imageAlt ?? ""} loading="lazy" />}
+          <div class="prose">
             <Content />
           </div>
-          <ul class="tags">
-            {entry.data.tools.map((tool) => <li>{tool}</li>)}
-          </ul>
-          <div class="card-links">
-            {entry.data.repo && (
-              <a class="link" href={entry.data.repo}>
-                Code on GitHub ↗
-              </a>
-            )}
-            {entry.data.link && (
-              <a class="link" href={entry.data.link}>
-                {entry.data.linkLabel ?? "Take a look"} →
-              </a>
-            )}
-          </div>
-        </article>
-      ))
-    }
-  </div>
+          <p class="meta">{data.tools.join(" · ")}</p>
+          {links.length > 0 && <WorkLinks links={links} />}
+        </div>
+      </article>
+    ))
+  }
 </Layout>
 
 <style>
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.25rem;
-  }
-
-  .card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    padding: clamp(1.5rem, 3vw, 2.25rem);
-    border: 1px solid var(--line);
-    border-radius: 20px;
-    background: var(--bg-2);
-    overflow: hidden;
-    transition:
-      border-color 0.25s,
-      transform 0.25s;
-  }
-
-  .card:hover {
-    border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
-    transform: translateY(-3px);
-  }
-
-  .card-top {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    color: var(--dim);
-  }
-
-  .card-context {
-    color: var(--accent);
-    text-align: right;
-  }
-
-  /* The project's curve, large and half off the corner */
-  .card-glyph {
-    position: absolute;
-    right: -3.5rem;
-    top: 2.5rem;
-    width: 13rem;
-    opacity: 0.22;
-    pointer-events: none;
-    transition:
-      opacity 0.3s,
-      transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-
-  .card:hover .card-glyph {
-    opacity: 0.6;
-    transform: rotate(45deg) scale(1.08);
-  }
-
-  h2 {
-    position: relative;
-    margin: 4.5rem 0 0.4rem;
-    font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+  .row {
+    padding-block: 1.75rem;
   }
 
   .tagline {
-    position: relative;
-    margin: 0 0 1.1rem;
-    font-size: 1.1rem;
-    color: var(--text);
+    margin: 0.35rem 0 0.75rem;
+    font-weight: 600;
   }
 
-  .tags {
-    margin: 1.4rem 0;
+  img {
+    display: block;
+    margin-bottom: 1rem;
+    border-radius: 6px;
   }
 
-  .card-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
-    margin-top: auto;
-    font-family: var(--mono);
-    font-size: 0.82rem;
-  }
-
-  @media (max-width: 48rem) {
-    .grid {
-      grid-template-columns: 1fr;
-    }
+  .prose + .meta {
+    margin-block: 0.75rem 0.35rem;
   }
 </style>

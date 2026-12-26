@@ -1,0 +1,21 @@
+---
+// The links under a project or a piece of research.
+import ArrowLink from "./ArrowLink.astro";
+import type { Link } from "../data/site";
+
+interface Props {
+  links: Link[];
+}
+
+const { links } = Astro.props;
+---
+
+<ul class="dotted">
+  {
+    links.map(({ label, href }) => (
+      <li>
+        <ArrowLink href={href}>{label}</ArrowLink>
+      </li>
+    ))
+  }
+</ul>

@@ -1,10 +1,10 @@
 ---
 title: "Cougar Express"
-tagline: "Where is the campus shuttle right now?"
-context: "Built at Cougar Hacks"
-tools: ["Python", "C", "React Native", "TypeScript", "ESP32", "LCD modules"]
+tagline: "Live campus shuttle tracker bridging mobile software and embedded hardware."
+context: "Cougar Hacks"
+tools: ["Python", "C", "React Native", "TypeScript", "ESP32", "LCD Modules"]
 repo: "https://github.com/n-oli/Cougar"
 order: 2
 ---
 
-A shuttle tracker for our college, built during Cougar Hacks, the campus hackathon. It is half software and half hardware: a web app on one side, and ESP32 boards with LCD modules on the other.
+Built during Caldwell University's campus hackathon. Pairs a React Native and TypeScript client with Python services and ESP32 microcontrollers driving LCD status displays.

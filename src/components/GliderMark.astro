@@ -1,0 +1,24 @@
+---
+// The five-cell glider from Conway's Game of Life. Used as the site's logo.
+import { glider } from "../lib/life.mjs";
+
+interface Props {
+  size: number;
+}
+
+const { size } = Astro.props;
+const path = glider(0, 0, 1, 1)
+  .map(([x, y]) => `M${x * 5} ${y * 5}h4v4h-4z`)
+  .join("");
+---
+
+<svg viewBox="0 0 14 14" width={size} height={size} fill="currentColor" aria-hidden="true">
+  <path d={path}></path>
+</svg>
+
+<style>
+  svg {
+    display: block;
+    flex: none;
+  }
+</style>

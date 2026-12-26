@@ -1,0 +1,197 @@
+---
+// The Game of Life board on the home page. The name is drawn here, at build time, as SVG, so it is
+// there before any script runs and stays there if none does. src/scripts/name-board.ts brings it to life.
+import { BOARDS, blocksPath, nameBlocks } from "../lib/life.mjs";
+import { person } from "../data/site";
+
+const boards = Object.entries(BOARDS);
+const blockCount = nameBlocks(BOARDS.wide).length;
+---
+
+<script is:inline>
+  // Lets the CSS below size cells in whole device pixels, so every edge is sharp
+  document.documentElement.style.setProperty("--device-px", 1 / devicePixelRatio + "px");
+</script>
+
+<div class="life" data-life>
+  <div class="board" data-board>
+    <h1>
+      <span class="visually-hidden">{person.name}</span>
+      {
+        boards.map(([id, board]) => (
+          <svg
+            data-name={id}
+            viewBox={`0 0 ${board.w} ${board.h}`}
+            style={`--w:${board.w};--h:${board.h}`}
+            shape-rendering="crispEdges"
+            aria-hidden="true"
+          >
+            <path d={blocksPath(nameBlocks(board))} />
+          </svg>
+        ))
+      }
+    </h1>
+    <canvas aria-hidden="true"></canvas>
+    <button
+      class="sight needs-js"
+      type="button"
+      data-sight
+      aria-label="Launch a glider from here. The arrow keys move the aim."></button>
+  </div>
+
+  <div class="caption">
+    <div>
+      <p>
+        Conway's Game of Life (B3/S23)
+        <span class="status" data-status>Resting · {blockCount} still-life blocks</span>
+      </p>
+      <p class="needs-js">Tap or click the board to launch a glider</p>
+    </div>
+    <div class="actions">
+      <button class="needs-js" type="button" data-send>Send 1729 glider</button>
+      <button class="needs-js" type="button" data-rewind disabled>Rewind</button>
+    </div>
+    <p class="visually-hidden" role="status" data-announce></p>
+  </div>
+</div>
+
+<script>
+  import { startNameBoard } from "../scripts/name-board";
+
+  const root = document.querySelector<HTMLElement>("[data-life]");
+  if (root) startNameBoard(root);
+</script>
+
+<style>
+  .board {
+    position: relative;
+    container-type: inline-size;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--board-bg);
+    /* An edge for the dark board, drawn inside it so that it takes up no room */
+    box-shadow: inset 0 0 0 1px var(--board-edge);
+    /* A tap launches a glider at once; swiping and pinching still scroll and zoom the page */
+    touch-action: manipulation;
+    /* High-contrast mode would replace the background but not the cells, and lose the name */
+    forced-color-adjust: none;
+  }
+
+  :global(.js) .board {
+    cursor: pointer;
+  }
+
+  h1 {
+    margin: 0;
+    line-height: 0;
+  }
+
+  svg {
+    /* The biggest cell that fits, rounded down to a whole number of device pixels. The hundredth of
+       a pixel is there so that an exact fit is not lost to floating-point rounding. */
+    --cell-size: calc(100cqi / var(--w));
+    display: block;
+    width: calc(var(--cell-size) * var(--w));
+    height: calc(var(--cell-size) * var(--h));
+    margin-inline: auto;
+    fill: var(--cell);
+  }
+
+  @supports (width: round(down, 1px, 1px)) {
+    svg {
+      --cell-size: round(down, min(100cqi / var(--w) + 0.01px, 5px), var(--device-px, 1px));
+    }
+  }
+
+  [data-name="wide"] {
+    display: none;
+  }
+
+  /* 684px is where the wide board gets three-pixel cells on an ordinary screen */
+  @container (min-width: 684px) {
+    [data-name="wide"] {
+      display: block;
+    }
+
+    [data-name="tall"] {
+      display: none;
+    }
+  }
+
+  canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    /* name-board.ts scales it so that one canvas pixel is one pixel of the screen */
+    transform-origin: 0 0;
+    image-rendering: pixelated;
+    visibility: hidden;
+  }
+
+  .board[data-mode]:not([data-mode="rest"]) canvas {
+    visibility: visible;
+  }
+
+  .board[data-mode]:not([data-mode="rest"]) svg {
+    visibility: hidden;
+  }
+
+  /* Where Enter would launch a glider. Only there for the keyboard: a pointer never sees or hits it. */
+  .sight {
+    position: absolute;
+    width: 0.75rem;
+    height: 0.75rem;
+    padding: 0;
+    border: 0;
+    transform: translate(-50%, -50%);
+    /* Sets the focus ring off from the cells under it */
+    box-shadow: 0 0 0 7px var(--board-bg);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .sight:focus-visible {
+    opacity: 1;
+    /* The board is dark in both themes, so the ring has to be light in both */
+    outline-color: var(--cell-accent);
+  }
+
+  .caption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    margin-top: 0.75rem;
+    font-size: var(--text-sm);
+    color: var(--muted);
+  }
+
+  .caption p {
+    margin: 0;
+  }
+
+  .status {
+    display: inline-block;
+    /* As wide as its longest text, so the buttons stay put while it changes */
+    min-width: 30ch;
+    margin-left: 0.75rem;
+    font-family: var(--mono);
+    letter-spacing: var(--mono-spacing);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+  }
+
+  @media (max-width: 40rem) {
+    .status {
+      display: block;
+      min-width: 0;
+      margin-left: 0;
+    }
+  }
+</style>
